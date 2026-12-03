@@ -9,8 +9,6 @@
 
 FinMets, Borsa İstanbul’da bir hisseyi fiyat hareketi, şirket finansalları, sektör görünümü, makroekonomik koşullar ve KAP açıklamalarıyla birlikte değerlendirmek için tasarlanan bir araştırma platformudur. Kullanıcı web veya mobil uygulamada hisse keşfinden portföy takibine geçebilir ve takip ettiği verinin hangi döneme ait olduğunu görebilir.
 
-> Bu README, projenin **hedeflenen final ürününü ve mimarisini** anlatır. Projenin ürün adı FinMetrics, bu portföy deposunun adı FinMets’tir.
-
 ## Ürün
 
 | Kullanıcı ne yapmak istiyor? | FinMets’teki karşılığı |
@@ -97,7 +95,7 @@ Yeni bir günlük kapanış yayımlandığında önceki kapanış ve günlük ge
 
 ## Üyelik ve bildirimler
 
-**Free ve FinMetrics Pro** aynı analiz alanlarını, filtreleri, sıralamayı ve geçmiş görünümünü kullanır. Planlar, hangi tamamlanmış yayının erişilebilir olduğunu ve kullanım kotalarını belirler. Mobil satın alma ve geri yükleme App Store veya Google Play üzerinden RevenueCat ile yürütülür. Web, hesap üzerindeki üyelik durumunu ortak API’den gösterir.
+**Free ve FinMets Pro** aynı analiz alanlarını, filtreleri, sıralamayı ve geçmiş görünümünü kullanır. Planlar, hangi tamamlanmış yayının erişilebilir olduğunu ve kullanım kotalarını belirler. Mobil satın alma ve geri yükleme App Store veya Google Play üzerinden RevenueCat ile yürütülür. Web, hesap üzerindeki üyelik durumunu ortak API’den gösterir.
 
 **Bildirimler**, KAP açıklamaları ve teknik skor eşikleri gibi koşullarla ilişkilendirilir. Uygulama içi bildirim geçmişi PostgreSQL’de tutulur. Mobil push bildirimleri Firebase Cloud Messaging üzerinden gönderilir.
 
