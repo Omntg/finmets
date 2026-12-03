@@ -1,112 +1,88 @@
 <h1 align="center">FinMets</h1>
-<p align="center"><strong>BIST araştırma, analiz ve portföy platformu</strong></p>
+<p align="center"><strong>BIST hisse araştırması ve portföy takibi</strong></p>
+<p align="center">
+  <a href="#ürün">Ürün</a> ·
+  <a href="#sistem-mimarisi">Sistem mimarisi</a> ·
+  <a href="#teknik-skorun-yayınlanması">Analiz akışı</a> ·
+  <a href="#teknoloji-yığını">Teknoloji yığını</a>
+</p>
 
-FinMets, bir hisseyi fiyat hareketi, finansal tablolar, sektör görünümü, makroekonomik koşullar ve KAP açıklamalarıyla birlikte incelemeyi sağlar. Analiz sonuçları, dayandıkları veri dönemi ve yayın zamanıyla birlikte sunulur.
+Borsa İstanbul’da bir hisseyi değerlendirirken fiyat, şirket finansalları, sektör ve KAP verilerini birlikte incelemek gerekir. FinMets bu araştırmayı tek ekranda toplar. Kullanıcı, gördüğü analizin **hangi döneme ait olduğunu ve ne zaman yayımlandığını** da takip edebilir.
 
-[Ürün kapsamı](#ürün-kapsamı) · [Mimari](#mimari) · [Teknik skorun yayınlanması](#teknik-skorun-yayınlanması) · [Teknoloji yığını](#teknoloji-yığını)
+## Ürün
 
-| Hisse araştırması | Piyasa görünümü | Portföy takibi |
-| :--- | :--- | :--- |
-| Teknik skor, şirket finansalları ve KAP | 13 makro gösterge ve 28 endeks | İzleme listesi, pozisyonlar ve bildirimler |
+| Araştırma alanı | Uygulamada ne görülebilir? |
+| :--- | :--- |
+| **Hisse keşfi** | Hisse araması, teknik tarama ve her hisse için analiz sayfası |
+| **Teknik analiz** | Tamamlanmış fiyat verisinden hesaplanan 0–10 skor, skor bileşenleri ve veri zamanı |
+| **Temel analiz** | Yayımlanmış finansal dönemler için şirket göstergeleri ve kategori sonuçları |
+| **Sektör ve makro görünüm** | 28 endeksin kendi teknik görünümü ve üye şirketlere dayanan temel görünümü. Makro bağlam için 13 ayrı gösterge. |
+| **KAP ve bildirimler** | Hisseyle ilişkili KAP açıklamaları ve tanımlı koşullara göre uygulama içi bildirimler |
+| **İzleme listesi ve portföy** | Takip edilen hisseler, pozisyon değeri, ağırlık ve maliyet girildiğinde basit kâr veya zarar görünümü |
 
-## Ürün kapsamı
+## Sistem mimarisi
 
-| Alan | Kullanıcının gördüğü çıktı |
-| --- | --- |
-| **Hisse keşfi** | BIST hisselerinde arama ve teknik tarama. Her hisse için ayrı analiz ve KAP görünümü. |
-| **Teknik analiz** | Tamamlanmış fiyat verisinden hesaplanan 0–10 teknik skor ve skoru oluşturan bileşenler. |
-| **Temel analiz** | Şirketin yayımlanmış finansal dönemine ait göstergeler ve kategori sonuçları. |
-| **Makro ve sektör** | 13 makro gösterge ve 28 endeks. Endeksin teknik görünümü, üye şirketlerin temel sonuçları ve makro bağlam birlikte incelenebilir. |
-| **KAP ve bildirimler** | Hisseyle ilişkili şirket açıklamaları ve tanımlı koşullar için uygulama içi bildirimler. |
-| **İzleme listesi ve portföy** | Takip edilen hisseler, pozisyon değeri, portföy ağırlığı ve maliyet girildiğinde basit kâr veya zarar görünümü. |
-
-## Mimari
-
-Next.js web uygulaması, alanlara göre modüllere ayrılan bir FastAPI arka ucuyla çalışır. Veri toplama ve hesaplama, web isteklerinden bağımsız yürütülür. İki akışın buluştuğu yer PostgreSQL’deki yayımlanmış analiz sonuçlarıdır.
-
-### Bileşenler ve veri akışı
+**Analiz üretimi ve kullanıcı trafiği bağımsız çalışır.** Zamanlanmış işler ve KAP dinleyicisi veriyi işler. Kullanıcı hisse sayfasını açtığında FastAPI, PostgreSQL’deki uygun tamamlanmış yayını okuyup Next.js arayüzüne döndürür.
 
 ```mermaid
-flowchart TB
-    subgraph web["WEB VE KİMLİK"]
-        direction LR
-        auth["Supabase Auth"] -->|"Oturum"| ui["Next.js · Araştırma ve portföy"]
-    end
+%%{init: {"flowchart": {"curve": "linear", "nodeSpacing": 26, "rankSpacing": 34}}}%%
+flowchart LR
+    market["Fiyat · Finansal tablo · Makro"] --> jobs("Analiz işleri")
+    kap["KAP açıklamaları"] --> news("Haber dinleyicisi")
+    jobs --> db[("PostgreSQL")]
+    news --> db
+    db --> api("FastAPI")
+    api --> web("Next.js")
 
-    subgraph backend["FASTAPI ARKA UCU"]
-        direction LR
-        api["Uygulama API’si<br/>Erişim kontrolü ve yayın seçimi"]
-        jobs["Zamanlanmış işler<br/>Teknik, temel, makro ve sektör"]
-        news["Haber dinleyicisi<br/>KAP açıklamaları"]
-    end
-
-    subgraph stores["VERİ KATMANI"]
-        direction LR
-        pg[("PostgreSQL<br/>Analiz yayınları ve portföy")]
-        raw[("SQLite<br/>Ham fiyat ve finansal tablolar")]
-        redis[("Redis<br/>İş koordinasyonu")]
-    end
-
-    ui -->|"Analiz ve portföy isteği"| api
-    api -->|"Yayın okuma ve portföy işlemleri"| pg
-    jobs -->|"Analiz yayını"| pg
-    jobs <-->|"Ham veri"| raw
-    jobs --- redis
-    news -->|"Hisseyle eşleşen açıklamalar"| pg
-
-    classDef webNode fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:1.5px
-    classDef serviceNode fill:#ccfbf1,stroke:#0f766e,color:#134e4a,stroke-width:1.5px
-    classDef dataNode fill:#ede9fe,stroke:#7c3aed,color:#2e1065,stroke-width:1.5px
-    class auth,ui webNode
-    class api,jobs,news serviceNode
-    class pg,raw,redis dataNode
+    classDef source fill:#e2e8f0,stroke:#94a3b8,color:#0f172a
+    classDef work fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    classDef store fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef serve fill:#e0e7ff,stroke:#4f46e5,color:#1e1b4b
+    class market,kap source
+    class jobs,news work
+    class db store
+    class api,web serve
 ```
 
-| Mimari karar | Projedeki karşılığı |
-| --- | --- |
-| **Tek arka uç, ayrı çalışma rolleri** | FastAPI istekleri yanıtlar. Zamanlanmış işler piyasa ve finansal verileri işler. Haber dinleyicisi KAP akışını ayrı yürütür. |
-| **Ham veri ve analiz yayınları** | SQLite yeniden işlenebilir ham veriyi saklar. PostgreSQL, API’nin sunduğu tamamlanmış analizleri ve yayın geçmişini tutar. |
-| **Kimlik ve uygulama erişimi** | Supabase Auth kullanıcı oturumunu yönetir. FastAPI, kullanıcının erişebileceği yayını belirler ve portföy işlemlerini yürütür. |
+**Veri sınırı.** Ham fiyat barları ve finansal tablolar ayrı SQLite depolarında işlenir. PostgreSQL tamamlanan analizleri, yayın geçmişini ve portföy gibi uygulama kayıtlarını tutar. Redis, zamanlanmış işlerin çakışmasını önleyen kilitleri destekler.
+
+**Çalışma sınırı.** Arka uç tek bir modüler kod tabanıdır. API, haber dinleyicisi ve zamanlanmış işler ayrı çalışma rolleri olarak başlatılır. Böylece toplama ve hesaplama işleri, web isteğinin yanıt süresinden ayrılır.
+
+**Kimlik ve erişim.** Supabase Auth kullanıcı oturumunu sağlar. FastAPI, oturuma bağlı erişim kurallarını uygular ve ilgili yayın kapsamını seçer.
 
 ## Teknik skorun yayınlanması
 
-Teknik skorun arka planda hazırlanması ve ekranda gösterilmesi iki farklı zamanda gerçekleşir.
-
 ```mermaid
+%%{init: {"sequence": {"useMaxWidth": true, "actorMargin": 28, "messageMargin": 32, "mirrorActors": false}}}%%
 sequenceDiagram
-    participant J as Zamanlanmış iş
-    participant S as SQLite
+    participant J as Analiz işi
+    participant R as SQLite
     participant P as PostgreSQL
     participant A as FastAPI
     participant W as Next.js
 
-    rect rgba(20, 184, 166, 0.12)
-        Note over J,P: Analiz ve yayın
-        J->>S: Fiyat barlarını kaydet
-        J->>S: Tamamlanmış barları oku
-        J->>J: Sürüm bilgisiyle skoru hesapla
-        J->>P: Yeni yayını ve kapanış geçmişini kaydet
-    end
+    Note over J,P: Piyasa verisi güncellendiğinde
+    J->>R: Fiyat barlarını kaydet
+    R-->>J: Tamamlanmış barları döndür
+    J->>P: Skoru ve hesaplama sürümünü yayımla
 
-    rect rgba(59, 130, 246, 0.12)
-        Note over P,W: Kullanıcı isteği
-        W->>A: Hisse analizini iste
-        A->>P: Erişime uygun tamamlanmış yayını seç
-        P-->>A: Skor, veri zamanı ve durum
-        A-->>W: Analiz sonucunu göster
-    end
+    Note over P,W: Kullanıcı hisse ekranını açtığında
+    W->>A: Hisse analizini iste
+    A->>P: Erişime uygun yayını oku
+    P-->>A: Skor, veri zamanı ve durumu
+    A-->>W: Analiz sonucunu döndür
 ```
 
-Aynı izlenebilirlik yaklaşımı diğer alanlarda da kullanılır. Temel analiz şirketin finansal dönemini, makro analiz ise gösterge dönemini ve yayın zamanını korur.
+Yeni günlük kapanış yayımlandığında önceki kapanış sonucu ve günlük geçmiş korunur. Böylece ekrandaki skor, ait olduğu veri dönemi ve hesaplama sürümüyle takip edilebilir. Aynı yaklaşım, temel analizde finansal dönemi, makro analizde ise gösterge dönemi ile yayın zamanını görünür tutar.
 
 ## Teknoloji yığını
 
 | Katman | Teknolojiler |
-| --- | --- |
-| Web | Next.js, React, TypeScript |
+| :--- | :--- |
+| Web ve sunum | Next.js, React, TypeScript |
 | API ve analiz | Python, FastAPI, Uvicorn |
-| Veri erişimi ve şema | PostgreSQL, SQLite, SQLAlchemy, Alembic |
+| Veri ve şema | PostgreSQL, SQLite, SQLAlchemy, Alembic |
 | Kimlik ve koordinasyon | Supabase Auth, Redis |
 | Çalıştırma ve yönlendirme | Docker Compose, Nginx |
 
-*FinMets’in kaynak kodundaki adı FinMetrics’tir. Bu depo ürün kapsamı ve mimari belgeleri için hazırlanmıştır.*
+*Bu portföy README’si, kaynak kodunda FinMetrics adıyla geçen FinMets uygulamasını tanıtır.*
