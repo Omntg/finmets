@@ -68,6 +68,15 @@ flowchart LR
 | **Yapay zekâ çalıştırma** | Ayrı bir yapay zekâ işçisi model çağrılarını yürütür. İş girdileri ve sonuçları, yetkilendirilmiş iç API’den geçer. Bağlam hazırlama, çıktı doğrulama ve yayın kararı uygulama arka ucundadır. İşçi veritabanına doğrudan bağlanmadan çalışır. |
 | **Çalıştırma** | Cloudflare dış trafiği karşılar. Nginx, web ve API isteklerini Docker Compose ile tanımlanan uygulama rollerine yönlendirir. Zamanlanmış işler systemd zamanlayıcılarıyla gerektiğinde başlatılır. |
 
+### Hesaplama ve yorum ne zaman çalışır?
+
+| Olay | Çalışan akış |
+| :--- | :--- |
+| Piyasa veya finansal veri güncellenir | Zamanlanmış işler yeni veriyi işler. Uygun analiz tamamlandığında arka uç yeni yayını kaydeder. |
+| Kullanıcı analiz sayfasını açar | FastAPI, kullanıcı erişimine ve üyeliğine uygun tamamlanmış yayını seçer. |
+| Makro, sektör veya haber bağlamı güncellenir | Yeni makro yayını makro yorumu tetikler. Sektör yorumu, makro yayın değiştiğinde veya teknik günlük kapanışta hazırlanır. Haber yorumu ilgili olay akışına bağlıdır. |
+| Kullanıcı hisse açıklaması veya portföy değerlendirmesi ister | Teknik ve temel açıklamalar kullanıcı isteğiyle sunulur. Portföy değerlendirmesi açık istekle, mevcut pozisyonlar üzerinden hazırlanır. |
+
 ### Bir teknik analiz kullanıcıya nasıl ulaşıyor?
 
 ```mermaid
